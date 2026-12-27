@@ -59,3 +59,11 @@
 ## 已知限制與下一步
 - 轉正式版（移除 `Beta`）前需補齊全 18 語系 UI（抽離 `app.js` / `calc.js` 狀態標籤至 `locales.js`）與 5 角色黑盒假人驗貨（Persona QA），並可一併微調 `#toast` 改頂部錨定、尺寸為 `0` 時的提示語氣。
 - 待 GH 發布員排隊建倉、推送、啟用 Pages 並投遞 `directory-queue`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T14:04:53.766Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ph-post-size（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ph-post-size/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ph-post-size --sync --queue` 投遞至 `webApps` 待合批收錄。
