@@ -1,6 +1,6 @@
 {
-  "name": "ph-post-size",
-  "short_name": "ph-post-size",
+  "name": "PH Parcel Vol Weight Calc",
+  "short_name": "PH Vol Weight",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

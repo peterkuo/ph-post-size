@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="PH">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="ph-post-size — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Philippines domestic parcel volumetric weight (L×W×H ÷3500 vs ÷5000) and pouch size tier checker for PHLPost, LBC Express, and J&T Express PH.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ph-post-size">
-  <meta property="og:description" content="ph-post-size — a simple offline counter for phones, tablets and desktops.">
-  <title>ph-post-size</title>
+  <meta property="og:title" content="PH Parcel Vol Weight Calc">
+  <meta property="og:description" content="Check PHLPost, LBC Express, and J&T Express PH volumetric weight (÷3500 vs ÷5000) and pouch size tiers offline.">
+  <title>PH Parcel Vol Weight Calc</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -24,29 +25,226 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">ph-post-size</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main data-region="PH">
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.5L3.5 7v10L12 21.5l8.5-4.5V7L12 2.5z"/>
+            <path d="M3.5 7L12 11.5 20.5 7M12 11.5v10M7.8 4.8l8.4 4.4"/>
+          </svg>
+          <strong id="appTitle" data-text="appTitle">PH Parcel Vol Weight Calc</strong>
+          <span class="region-badge" data-text="regionBadge">PH Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <button id="help" type="button" aria-label="Help &amp; Courier Rules" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <aside id="lawReviewBanner" class="law-banner" role="status" hidden>
+      <svg class="warn-ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3L2.5 20h19L12 3z"/>
+        <path d="M12 9.5v4.5M12 17h.01"/>
+      </svg>
+      <span id="lawReviewText"></span>
+    </aside>
+
+    <div class="print-header">
+      <strong>PH Parcel Packing &amp; Volumetric Weight Slip</strong>
+      <span id="printMeta"></span>
+    </div>
+
+    <div class="workspace">
+      <section class="card hero-card" aria-live="polite">
+        <div class="hero-head">
+          <span class="label" data-text="heroLabel">Chargeable weight</span>
+          <span id="billedPill" class="status-pill">Billed by Volumetric</span>
+        </div>
+        <div class="hero-row">
+          <output id="heroOutput" dir="ltr">2.49 kg</output>
+          <div id="recBadge" class="rec-badge">
+            <span class="rec-label" data-text="recPrefix">Best tier:</span>
+            <strong id="recTierName">Own Box (Express L)</strong>
+          </div>
+        </div>
+        <div id="heroSub" class="sub-metric" dir="ltr"></div>
+
+        <div class="breakdown-grid">
+          <div class="bd-cell">
+            <span data-text="bdActual">Actual Weight</span>
+            <strong id="bdActual" class="num" dir="ltr">1.20 kg</strong>
+          </div>
+          <div class="bd-cell" id="cell3500">
+            <span data-text="bdVol3500">Vol (L×W×H ÷ 3500)</span>
+            <strong id="bdVol3500" class="num" dir="ltr">2.49 kg</strong>
+          </div>
+          <div class="bd-cell" id="cell5000">
+            <span data-text="bdVol5000">Vol (L×W×H ÷ 5000)</span>
+            <strong id="bdVol5000" class="num" dir="ltr">1.74 kg</strong>
+          </div>
+          <div class="bd-cell">
+            <span data-text="bdDelta">÷3500 vs ÷5000 Gap</span>
+            <strong id="bdDelta" class="num accent-text" dir="ltr">+0.75 kg</strong>
+          </div>
+        </div>
+      </section>
+
+      <nav class="mobile-tabs" role="tablist" aria-label="Workspace sections">
+        <button id="tabMeasure" type="button" role="tab" class="tab-btn" data-tab="measure" aria-selected="true" data-text="tabMeasure">Measure &amp; Calc</button>
+        <button id="tabTiers" type="button" role="tab" class="tab-btn" data-tab="tiers" aria-selected="false" data-text="tabTiers">Pouch &amp; Limits</button>
+      </nav>
+
+      <section id="panelControls" class="card controls-card" data-panel="measure">
+        <div class="field">
+          <span class="label" data-text="courierLabel">Philippines Courier</span>
+          <div class="courier-grid" role="group" aria-label="Philippines Courier">
+            <button type="button" class="seg-btn" data-courier="jnt" aria-pressed="true">
+              <strong>J&amp;T Express PH</strong>
+              <small>÷3500 · A1/A4/A3</small>
+            </button>
+            <button type="button" class="seg-btn" data-courier="lbc" aria-pressed="false">
+              <strong>LBC Express</strong>
+              <small>÷3500 · N-Pack / Kilobox</small>
+            </button>
+            <button type="button" class="seg-btn" data-courier="phlpost" aria-pressed="false">
+              <strong>PHLPost</strong>
+              <small>÷5000 · L+Girth ≤300</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="field presets-block">
+          <span class="label" data-text="presetsLabel">Quick real-world samples</span>
+          <div class="preset-row" role="group" aria-label="Quick real-world samples">
+            <button type="button" class="preset-btn" data-preset="pouch" data-text="presetPouch">Apparel Pouch</button>
+            <button type="button" class="preset-btn" data-preset="shoebox" data-text="presetShoebox">Shoe Box</button>
+            <button type="button" class="preset-btn" data-preset="gadget" data-text="presetGadget">Phone Box</button>
+            <button type="button" class="preset-btn" data-preset="bulky" data-text="presetBulky">Bulky Pillow</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <span class="label" data-text="dimsLabel">Parcel dimensions</span>
+            <div class="unit-toggle" role="group" aria-label="Dimension unit">
+              <button type="button" class="unit-btn" data-unit="cm" aria-pressed="true" data-text="unitCm">cm</button>
+              <button type="button" class="unit-btn" data-unit="in" aria-pressed="false" data-text="unitIn">in</button>
+            </div>
+          </div>
+          <div class="dims-grid">
+            <div class="dim-box">
+              <label for="lengthInput" data-text="lengthLabel">Length</label>
+              <div class="input-wrap">
+                <input id="lengthInput" type="number" inputmode="decimal" min="0" max="300" step="0.5" size="1" value="33">
+                <span class="unit-suffix" data-unit-label>cm</span>
+              </div>
+            </div>
+            <div class="dim-box">
+              <label for="widthInput" data-text="widthLabel">Width</label>
+              <div class="input-wrap">
+                <input id="widthInput" type="number" inputmode="decimal" min="0" max="300" step="0.5" size="1" value="22">
+                <span class="unit-suffix" data-unit-label>cm</span>
+              </div>
+            </div>
+            <div class="dim-box">
+              <label for="heightInput" data-text="heightLabel">Height</label>
+              <div class="input-wrap">
+                <input id="heightInput" type="number" inputmode="decimal" min="0" max="300" step="0.5" size="1" value="12">
+                <span class="unit-suffix" data-unit-label>cm</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-field-row">
+          <div class="field">
+            <label for="weightInput" class="label" data-text="weightLabel">Actual Scale Weight (kg)</label>
+            <div class="input-wrap">
+              <input id="weightInput" type="number" inputmode="decimal" min="0" max="200" step="0.05" size="1" value="1.2">
+              <span class="unit-suffix">kg</span>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label" data-text="divisorLabel">Volumetric Divisor</span>
+            <div class="div-row" role="group" aria-label="Volumetric divisor">
+              <button type="button" class="div-btn" data-divisor="3500" aria-pressed="true">
+                <strong>÷3500</strong>
+                <small data-text="div3500Sub">PH Domestic Express</small>
+              </button>
+              <button type="button" class="div-btn" data-divisor="5000" aria-pressed="false">
+                <strong>÷5000</strong>
+                <small data-text="div5000Sub">Air / PHLPost Std</small>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button id="rigidBoxBtn" type="button" class="relief-toggle" aria-pressed="true">
+          <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+          <span data-text="rigidBoxLabel">Rigid box / non-foldable item (skip flat mailers)</span>
+        </button>
+
+        <div class="action-row">
+          <button id="copySummary" type="button" class="btn-secondary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copySummary">Copy summary</span>
+          </button>
+          <button id="printBtn" type="button" class="btn-secondary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>
+            <span data-text="printSlip">Print A4 slip</span>
+          </button>
+          <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+        </div>
+      </section>
+
+      <section id="panelTiers" class="card tiers-card mobile-hidden" data-panel="tiers">
+        <div class="limits-block">
+          <div class="section-head">
+            <h2 class="section-title" data-text="limitsTitle">Courier Size &amp; Weight Guardrails</h2>
+            <span id="limitOverallPill" class="limit-pill is-ok">Within Limits</span>
+          </div>
+          <div id="limitsGrid" class="limits-grid"></div>
+        </div>
+
+        <div class="tiers-block">
+          <h2 class="section-title" data-text="tiersTitle">Pouch &amp; Box Tier Fit Checker</h2>
+          <p class="muted tiers-sub" data-text="tiersSub">Checked with flat-pouch wrap allowance (L+H, W+H) and tier weight caps.</p>
+          <ul id="tierList" class="tier-list"></ul>
+        </div>
+
+        <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+      <h2 id="guide" data-text="help">Help &amp; Courier Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
-    <div class="lang-row">
+    <div class="lang-row" hidden>
       <label for="language" data-text="language">Language</label>
-      <select id="language" aria-label="Language"></select>
+      <select id="language" aria-label="Language" hidden></select>
     </div>
     <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Philippines Volumetric Weight &amp; Pouch Rules (2025–2026)</h3>
+      <p data-text="rulesVolNote"></p>
+      <p data-text="rulesPouchNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +266,7 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
@@ -77,6 +276,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>
